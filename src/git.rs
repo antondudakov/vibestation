@@ -9,9 +9,14 @@ use anyhow::{anyhow, Result};
 use std::path::{Path, PathBuf};
 
 /// The branch checked out in `path`, empty when it is not a repository or its
-/// HEAD is detached — git answers `HEAD` for that, which names nothing.
+/// HEAD is detached — git answers `HEAD` for that, which names nothing. A
+/// directory deleted since — tmux keeps a session whose pane sits in one, as
+/// `/path (deleted)` — has no branch either, rather than git failing to start.
 pub fn branch(host: &dyn Host, path: &Path) -> Result<String> {
-    let out = host.run(&["git", "rev-parse", "--abbrev-ref", "HEAD"], Some(path))?;
+    let out = match host.run(&["git", "rev-parse", "--abbrev-ref", "HEAD"], Some(path)) {
+        Err(_) if !host.exists(path) => return Ok(String::new()),
+        out => out?,
+    };
     Ok(match out.succeeded() && out.trimmed() != "HEAD" {
         true => out.trimmed().to_string(),
         false => String::new(),

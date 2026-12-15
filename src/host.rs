@@ -423,4 +423,11 @@ mod tests {
 
         std::fs::remove_dir_all(&root).unwrap();
     }
+
+    #[test]
+    fn a_deleted_directory_has_no_branch_rather_than_an_error() {
+        let gone = Path::new("/nonexistent/vibestation-test (deleted)");
+
+        assert_eq!(crate::git::branch(&RealHost, gone).unwrap(), "");
+    }
 }
